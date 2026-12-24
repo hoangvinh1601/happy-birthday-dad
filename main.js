@@ -1,0 +1,139 @@
+{
+const $ = i => document.getElementById(i), B = document.body, D = window.DATA, { min, max, sin, PI } = Math, pause = ms => new Promise(r => setTimeout(r, ms));
+const M = { videos: new Set(), finale: new Set(), photos: [], music: "" }, snaps = {}, vids = {};
+let W, F, snd, fx, mode = "poster", T = 0, clock = 0, live = true, paused = false, muted = false, stage = null, waiter = null, skipper = null, line = "", bigText = "", yt = null, playing = [];
+const mark = i => $(i).classList;
+
+// ---------- Tìm ảnh, video, nhạc ----------
+const base = p => String(p?.file ?? p?.src ?? p).split("/").pop(), idOf = p => base(p).replace(/\.\w+$/, "");
+const hasVideo = url => new Promise(r => { const v = document.createElement("video"), end = ok => { v.onloadedmetadata = v.onerror = null; v.removeAttribute("src"); v.load(); r(ok); }; v.preload = "metadata"; v.muted = true; v.onloadedmetadata = () => end(true); v.onerror = () => end(false); setTimeout(() => end(false), 15000); v.src = url; });
+const loadImage = url => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; });
+const findMedia = async () => {
+  const j = await fetch("media/media.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  for (const [dir, k] of [["videos", "videos"], ["finale", "finale"]]) for (const p of j?.[k] ?? []) M[k].add(idOf(p));
+  if (j?.music) M.music = "media/music/" + base(j.music);
+  // Tệp mới chép vào mà media.json chưa kịp ghi thì vẫn tự nhận
+  const probe = (k, id) => M[k].has(id) || hasVideo(`media/${k}/${id}.mp4`).then(ok => ok && M[k].add(id));
+  const later = Promise.all([...D.kids.flatMap(k => [probe("videos", k.id), probe("finale", k.id)]), probe("videos", D.last), M.music || hasVideo("media/music/hbbd.mp3").then(ok => { if (ok) M.music = "media/music/hbbd.mp3"; })]);
+  if (j?.photos) M.photos = (await Promise.all(j.photos.map(p => loadImage("media/photos/" + base(p))))).filter(Boolean); else for (let i = 1, im; i < 100 && (im = await loadImage(`media/photos/${String(i).padStart(2, "0")}.jpg`)); i++) M.photos.push(im);
+  await Promise.race([later, pause(6000)]);
+};
+const video = (dir, id) => vids[dir + id] ??= Object.assign(document.createElement("video"), { src: `media/${dir}/${id}.mp4`, preload: "none", playsInline: true });
+
+// ---------- Đồng hồ và lời kể ----------
+const until = t => new Promise(r => { waiter = { t, r }; }), done = () => { const w = waiter; waiter = null; w?.r(); };
+const go = (m, st = null) => { mode = m; stage = st; T = 0; live = true; };
+const say = tx => { if (tx !== line) { line = tx; if (tx) $("cap").textContent = tx; mark("cap").toggle("on", !!tx); } };
+const big = (h, p = "", cls = "") => { const k = h + p; if (k !== bigText) { bigText = k; if (h || p) { $("big").children[0].textContent = p; $("big").children[1].textContent = h; $("big").className = cls; void $("big").offsetWidth; } mark("big").toggle("on", !!k); } };
+const cues = [[0, () => snd.score("wonder")], [2, () => snd.bird()], [5, () => snd.bird()], [9, () => snd.bird()], [12, () => snd.score("play")], [14, () => snd.bird()], [17.5, () => snd.bird()], [24, () => snd.bird()], [29, () => snd.bird()], [33, () => snd.bird()], [38, () => snd.bird()],
+  [42, () => { snd.score("storm"); snd.rain(.24); }], [43.7, () => snd.burst(.75)], [46.5, () => snd.burst(.9)], [49.3, () => snd.burst(.4)], [50, () => snd.rain(.12)], [51.9, () => snd.burst(.45)], [55, () => snd.rain(0)], [56, () => snd.score("wonder")], [59, () => snd.burst(.95, 260, 5)], [69, () => snd.score("play")], [77, () => snd.score("awe")], [83.5, () => snd.burst(.35, 500, 5)], [91, () => snd.purr(1.1)], [96.9, () => snd.ding()], [100.6, () => { snd.score("father"); snd.purr(.6); }], [112, () => snd.purr(0)], [114, () => snd.burst(.3, 900, 4)]];
+let cue = 0, last = 0, slow = 0, weak = 0;
+// Đẩy hình sang bên để nhường chỗ cho video hoặc lời chúc
+const pan = () => { const wide = innerWidth > innerHeight * 1.2, k = max(0, min(1, (T - (mode === "end" ? 6 : 6.5)) / 1.4)), e = k * k * (3 - 2 * k); return mode === "stage" ? (wide ? [.2 * e, 0] : [0, 0]) : mode === "end" ? (wide ? [.21, 0] : [0, .13]) : [0, 0]; };
+const frame = now => {
+  requestAnimationFrame(frame); const dt = min(.1, (now - last) / 1000); last = now; if (paused) return; clock += dt; if (mode !== "poster") T += dt;
+  if (live && W) { if (dt > .045) { if (++slow > 40) { W.slower(); slow = 0; weak++; } } else slow = max(0, slow - 1); }
+  if (mode === "story") {
+    while (cue < cues.length && T >= cues[cue][0]) { if (T - cues[cue][0] < 1.5 || /score|rain\(0|purr/.test(cues[cue][1])) cues[cue][1](); cue++; }
+    say(D.lines.find(([a, b]) => T >= a && T < b)?.[2] ?? ""); T >= D.ahhh[0] && T < D.ahhh[1] ? big(D.ahhh[2], "", "low") : big("");
+  }
+  if (mode === "photos") flow(T);
+  if (cur && fx.tick(cur)) skipper?.();
+  if (live && F) mode === "poster" ? F.film(7 + 3 * sin(clock * .12), clock) : mode === "story" ? F.film(T, clock) : stage && F.film(T, clock, { ...stage, pan: pan() });
+  if (waiter && T >= waiter.t) done();
+};
+
+// ---------- Dòng ảnh ----------
+let cards = [], gap = 1.8; const LIFE = 4.4;
+const layPhotos = () => {
+  const sizes = im => im.naturalWidth < 500 ? .5 : 1, vw = innerWidth, vh = innerHeight, tall = vh > vw, list = [...M.photos]; let hero = -1; list.forEach((im, i) => { if (sizes(im) === 1) hero = i; });
+  gap = max(.55, min(1.9, 24 / max(1, list.length))); $("photos").replaceChildren();
+  cards = list.map((im, i) => { const a = im.naturalWidth / im.naturalHeight, k = sizes(im), H = vh * (tall ? .5 : .66) * (k < 1 ? .42 : 1), Wd = vw * (tall ? .8 : .52) * (k < 1 ? .6 : 1), h = min(H, Wd / a, k < 1 ? im.naturalHeight * 1.1 : 1e4), el = im.cloneNode(); el.alt = ""; el.style.width = h * a + "px"; el.style.height = "auto"; el.style.marginLeft = -h * a / 2 + "px"; el.style.marginTop = -h / 2 + "px"; $("photos").append(el); return { el, i, hero: i === hero, small: k < 1, side: i % 2 ? 1 : -1, r: (i * 37 % 9 - 4) * .9 }; });
+};
+const photosEnd = () => cards.length ? (cards.length - 1) * gap + LIFE + 2.6 : 5;
+const flow = t => {
+  const vw = innerWidth, vh = innerHeight, tall = vh > vw;
+  for (const c of cards) {
+    const hold = c.hero || c.small && c.i > cards.findIndex(k => k.hero), u = max(0, (t - c.i * gap) / LIFE), a = min(1, u / .42), e = 1 - (1 - a) ** 3, out = hold ? 0 : max(0, (u - .62) / .38), o = out * out; let x = c.side * vw * (tall ? .05 : .17), y = tall ? c.side * vh * .1 : 0; if (c.hero) { x *= 1 - e; y *= 1 - e; } else if (hold) { x = vw * (tall ? .2 : .33); y = vh * (tall ? .22 : .2); }
+    c.el.style.opacity = u <= 0 || u > 1 && !hold ? 0 : min(1, u * 5) * (1 - max(0, (out - .7) / .3)); c.el.style.zIndex = hold && c.small ? 60 : hold ? 50 : c.i;
+    c.el.style.transform = `translate3d(${x * (1 + 2.6 * o) + sin(t * .7 + c.i) * 6}px,${y * (1 + 1.6 * o) + sin(t * .9 + c.i * 2) * 6}px,${-3600 * (1 - e) + u * 60 + o * 760}px) rotateZ(${c.r * (c.hero ? .3 : 1)}deg) rotateY(${-c.side * (hold ? 0 : 9) * (1 + o * 2)}deg)`;
+  }
+  const end = photosEnd(), h = end / 2; say(t > .6 && t < h - .4 ? D.photoLines[0] : t > h && t < end - .5 ? D.photoLines[1] : "");
+};
+
+// ---------- Video ----------
+const askTap = () => new Promise(r => { $("tap").hidden = false; mark("hud").add("stay"); $("tap").onclick = () => { $("tap").hidden = true; mark("hud").remove("stay"); r(); }; });
+const start = async v => { v.muted = muted || v.mute === true; try { await v.play(); } catch (e) { if (e.name !== "NotAllowedError") throw e; await askTap(); await v.play(); } };
+const ended = v => new Promise(r => { let still = 0, at = -1; const t = setInterval(() => { if (paused) return; if (v.ended || v.error) return end(); still = v.currentTime === at ? still + 1 : 0; at = v.currentTime; if (still > 40) end(); }, 300), end = () => { clearInterval(t); skipper = null; r(); }; skipper = end; });
+const fit = v => { const a = (v.videoWidth || 16) / (v.videoHeight || 9), wide = innerWidth > innerHeight * 1.15, sideBySide = wide && a < 1, H = innerHeight - 150 - (yt && !wide ? 214 : 0), w = min(innerWidth * (sideBySide ? .5 : .94), H * a, 1700); $("frame").style.width = w + "px"; $("frame").style.height = w / a + "px"; $("show").style.paddingRight = sideBySide ? "28vw" : ""; mark("show").toggle("beside", sideBySide); };
+let cur = null; addEventListener("resize", () => { cur && fit(cur); mode === "photos" && layPhotos(); });
+const project = async (v, name, role, id) => { // chiếu một video tới hết
+  v.preload = "auto"; v.currentTime = 0; cur = v; playing = [v]; if (v.readyState < 1) { v.load(); await Promise.race([new Promise(r => { v.onloadedmetadata = v.onerror = r; }), pause(15000)]); } if (v.error || !v.videoWidth) { cur = null; playing = []; return false; }
+  fit(v); $("frame").replaceChildren(v); id && fx.load(v, id, { name, role }); $("plate").children[0].textContent = name; $("plate").children[1].textContent = role; $("show").hidden = false; big(""); say(""); live = id === D.last && !!F && !weak && innerWidth > 900; B.classList.add("dim"); mark("show").contains("beside") && B.classList.remove("dim");
+  await start(v).catch(() => {}); await ended(v); v.pause(); fx.clear(); cur = null; playing = []; $("show").hidden = true; B.classList.remove("dim"); return true;
+};
+
+// ---------- Nhiều khung hình cùng chúc một lúc ----------
+const confetti = () => { const c = $("confetti"), x = c.getContext("2d"), P = Array.from({ length: 130 }, () => ({ x: Math.random(), y: -Math.random(), v: .1 + Math.random() * .16, s: 5 + Math.random() * 8, p: Math.random() * 9, c: ["#ffc861", "#ff7b6b", "#7fd3c7", "#fff3dd", "#f3a6c0"][Math.random() * 5 | 0] })); c.hidden = false; let l = performance.now(); const f = n => { if (c.hidden) return; const d = min(.05, (n - l) / 1000); l = n; if (c.width !== innerWidth) { c.width = innerWidth; c.height = innerHeight; } x.clearRect(0, 0, c.width, c.height); for (const p of P) { p.y += p.v * d; if (p.y > 1.05) p.y = -.05; p.p += d * 3; x.save(); x.translate((p.x + sin(p.p) * .012) * c.width, p.y * c.height); x.rotate(p.p); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 3 * Math.cos(p.p * 1.7), p.s, p.s * .66 * Math.cos(p.p * 1.7)); x.restore(); } requestAnimationFrame(f); }; requestAnimationFrame(f); };
+const wall = async () => {
+  go("wall"); live = false; say(""); big(""); snd.score(null); const clips = [];
+  $("grid").replaceChildren(...[...D.kids, { name: "Cha", id: "_cha" }].map((k, i) => { const f = document.createElement("figure"), n = document.createElement("figcaption"); n.textContent = k.name; f.style.setProperty("--i", i); if (M.finale.has(k.id)) { const v = video("finale", k.id); v.preload = "auto"; v.currentTime = 0; clips.push(v); f.append(v, n); } else { const im = new Image(); im.alt = ""; im.src = snaps[k.id] ?? ""; f.append(im, n); } return f; }));
+  await Promise.race([Promise.all(clips.map(v => v.readyState > 3 || new Promise(r => { v.oncanplaythrough = v.onerror = r; v.load(); }))), pause(8000)]);
+  $("wall").hidden = false; confetti(); snd.ding(); snd.burst(.25, 2500, .8); playing = clips;
+  const ok = clips.filter(v => !v.error), lead = ok.reduce((a, v) => (v.duration || 0) > (a?.duration || 0) ? v : a, null), off = v => { const n = window.DIEM_NHAN.noi, id = idOf(v.src); return (n[lead_()] ?? n.macdinh) - (n[id] ?? n.macdinh); }, lead_ = () => idOf(lead.src), play = v => start(v).catch(() => { v.muted = true; return v.play().catch(() => {}); }), run = () => Promise.all(ok.map(async v => { v.currentTime = max(0, -off(v)); if (off(v) > 0) await pause(off(v) * 1000); return play(v); }));
+  if (lead) { const sync = setInterval(() => ok.forEach(v => { if (v !== lead && !v.paused && !v.ended && lead.currentTime > off(v) && Math.abs(v.currentTime + off(v) - lead.currentTime) > .22) v.currentTime = max(0, lead.currentTime - off(v)); }), 900); const t0 = T; do { await run(); let cut = false; await ended(lead); cut = T - t0 < (lead.duration || 0) * .9; if (cut) break; } while (T - t0 < 8); clearInterval(sync); } else snd.tune(true);
+  playing = []; T = 0; await until(lead ? 1.6 : 12); snd.tune(false); ok.forEach(v => v.pause()); $("wall").hidden = true; $("confetti").hidden = true;
+};
+
+// ---------- Bài hát sinh nhật: mp3 của nhà, hoặc YouTube hiện rõ trên trang, hoặc giai điệu tự chơi ----------
+const cmd = f => yt?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: f, args: [] }), "*");
+const birthdaySong = async () => {
+  if (await snd.playSong()) return; let heard = false;
+  if (!D.youtube || !/^http/.test(location.protocol)) return snd.tune(true);
+  yt = Object.assign(document.createElement("iframe"), { id: "yt", title: "Khúc hát mừng sinh nhật", allow: "autoplay; encrypted-media", referrerPolicy: "strict-origin-when-cross-origin", src: `https://www.youtube.com/embed/${D.youtube}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}` });
+  const me = yt, off = () => { me.remove(); if (yt === me) yt = null; cur && fit(cur); snd.tune(true); }; yt.onload = () => yt?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*");
+  addEventListener("message", e => { if (!yt || e.source !== yt.contentWindow) return; let d; try { d = JSON.parse(e.data); } catch { return; } heard = true; if (d.event === "onError") return off(); const s = d.info?.playerState; if (s === 1) snd.tune(false); if (muted) cmd("mute"); });
+  B.append(yt); cur && fit(cur); setTimeout(() => { if (yt === me && !heard) off(); }, 5000);
+};
+const stopSong = () => { snd.stopSong(); snd.tune(false); yt?.remove(); yt = null; };
+
+// ---------- Cả bộ phim ----------
+const run = async () => {
+  for (const i of ["end", "again", "show", "wall", "confetti", "photos"]) $(i).hidden = true; for (const i of ["pause", "skip"]) $(i).hidden = false; stopSong(); B.classList.remove("dim"); $("gl").style.opacity = 1; big(""); cue = 0;
+  if (F) { B.classList.add("story"); go("story"); await until(F.CUT.end); B.classList.remove("story"); }
+  say(""); big(""); snd.rain(0); snd.purr(0); snd.score("father"); layPhotos(); go("photos", { stage: "photos" }); $("photos").hidden = !cards.length; await until(photosEnd()); $("photos").hidden = true; say("");
+  for (const [i, k] of D.kids.entries()) {
+    const have = M.videos.has(k.id), nx = D.kids.slice(i + 1).find(n => M.videos.has(n.id)); if (have) video("videos", k.id).preload = "auto"; if (nx) video("videos", nx.id).preload = "metadata";
+    snd.score("play"); snd.ding(); go("kid", { stage: "kid", kid: i, wait: !have }); big(k.name, k.role, "side"); say(i ? "" : D.kidsLine); await until(have ? 3.4 : 2); if (have) { snd.score(null); if (await project(video("videos", k.id), k.name, k.role, k.id)) continue; } say(D.waiting.replace("{name}", k.name)); await until(have ? 6 : 5.6); say("");
+  }
+  big(""); snd.score("father"); go("party", { stage: "party" }); const l = setInterval(() => mode === "party" && say(T > 9 ? D.partyLine : ""), 200); await until(12.6); clearInterval(l); await wall();
+  // bất ngờ cuối cùng
+  $("gl").style.opacity = 0; go("black"); live = false; big(D.fakeEnd); await until(2.8); big(""); await until(3.5); snd.ding(); big(D.secret[0]); await until(6.2); big(""); await until(6.9); $("gl").style.opacity = 1;
+  birthdaySong(); go("stage", { stage: "stage" }); await until(3.2); big(D.secret[1], "", "low"); await until(8); const v = M.videos.has(D.last) && video("videos", D.last); if (v) { v.mute = v.muted = true; v.defaultMuted = true; await project(v, "", "", D.last); } big("");
+  go("end", { stage: "party" }); T = 6; $("wish").textContent = D.wish; $("from").textContent = "Thương chúc cha: " + D.kids.map(k => k.name).join(", "); $("end").hidden = false; $("again").hidden = false; for (const i of ["pause", "skip"]) $(i).hidden = true;
+};
+const skip = () => { if (!$("tap").hidden) return $("tap").click(); if (mode === "story") { T = Object.values(F.CUT).find(c => c > T + .3) ?? F.CUT.end; } else if (skipper) skipper(); else if (waiter) { T = max(T, waiter.t); done(); } };
+const setPause = p => { if (mode === "poster" || mode === "end" || p === paused) return; paused = p; $("pause").textContent = p ? "Chiếu tiếp" : "Tạm dừng"; mark("hud").toggle("stay", p); snd.pause(p); cmd(p ? "pauseVideo" : "playVideo"); for (const v of playing) p ? v.pause() : v.ended || v.play().catch(() => {}); };
+const full = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+$("start").onclick = () => { snd.start(); if (M.music) snd.song(M.music); for (const k of ["videos", "finale"]) for (const id of M[k]) video(k, id).load(); mark("intro").add("gone"); $("intro").style.opacity = 0; setTimeout(() => $("intro").hidden = true, 1200); B.classList.remove("pre"); wake(); run(); };
+$("skip").onclick = skip; $("again").onclick = run; $("pause").onclick = () => setPause(!paused);
+$("snd").onclick = () => { muted = !muted; $("snd").textContent = muted ? "Bật tiếng" : "Tắt tiếng"; snd.mute(muted); cmd(muted ? "mute" : "unMute"); for (const v of Object.values(vids)) v.muted = muted || v.mute === true; };
+$("fs").hidden = !document.fullscreenEnabled; $("fs").onclick = full;
+addEventListener("keydown", e => { if (e.target.closest?.("button")) return; if (mode === "poster") { if ((e.key === " " || e.key === "Enter") && !$("start").hidden) $("start").click(); } else if (e.key === " ") { e.preventDefault(); setPause(!paused); } else if (e.key === "ArrowRight") skip(); else if (e.key === "f") full(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) setPause(true); });
+let idle; const wake = () => { B.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => mode !== "poster" && mode !== "end" && B.classList.add("idle"), 2600); }; for (const e of ["pointermove", "pointerdown", "keydown"]) addEventListener(e, wake);
+
+// ---------- Mở trang ----------
+(async () => {
+  B.classList.add("pre"); snd = makeSound(); fx = makeFx(snd); let n = 0; const media = findMedia(), step = async s => { $("load").textContent = s + "…"; $("prog").children[0].style.width = min(96, 4 + ++n * 12) + "%"; await pause(30); };
+  await Promise.all([document.fonts.load('700 40px "Playfair Display"', "CHA NÚI ơ"), document.fonts.load('600 17px "Be Vietnam Pro"', "ươ"), document.fonts.load('700 90px "Amatic SC"', "CHÚC ươ"), document.fonts.load('90px "Paytone One"', "Yêu")]).catch(() => {});
+  $("gl").style.opacity = 0;
+  try {
+    W = await window.buildWorld($("gl"), step); W.setKids([...D.kids.map(k => k.animal), ...D.more]); F = window.makeFilm(W); await step("Đang chụp ảnh cả đàn");
+    const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = c.height = 420; const g = $("gl"), snap = (id, cx, cy, k) => { const s = min(g.width, g.height) * k; x.drawImage(g, max(0, min(g.width - s, g.width * cx - s / 2)), max(0, min(g.height - s, g.height * cy - s / 2)), s, s, 0, 0, 420, 420); snaps[id] = c.toDataURL("image/jpeg", .86); };
+    for (const [i, k] of D.kids.entries()) { F.film(3, 3.9, { stage: "kid", kid: i, shot: 1 }); snap(k.id, .5, .5, .86); } F.film(104.6, 104.6); snap("_cha", .5, .36, .7);
+  } catch (e) { console.error(e); W = F = null; $("gl").hidden = true; }
+  await media; $("prog").hidden = true; $("gl").style.opacity = 1; $("load").textContent = "Một câu chuyện nhỏ cả nhà làm tặng cha. Cha bật loa lên rồi bấm nút nhé."; $("start").hidden = false; requestAnimationFrame(t => { last = t; frame(t); });
+  window.phim = { to: t => { T = t; }, get state() { return { mode, T, live, stage }; }, M, vids, F, W, fx }; // dùng khi kiểm tra
+})();
+}
