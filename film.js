@@ -28,7 +28,7 @@ window.makeFilm = W => {
     for (const o of [O.mount, O.fur]) { o.position.copy(mt.position); o.rotation.copy(mt.rotation); o.scale.copy(mt.scale); }
     O.mount.visible = true; KU.uRock.value = rock; KU.uFur.value = fur; KU.uSnow.value = snow; KU.uYaw.value = yaw; KU.uNod.value = nod; if (rock < .05) G.uFog.value *= .45; W.MTX.value.copy(mt.matrixWorld);
     O.fur.visible = fur > .02; O.fur.u.uForm.value = fur; O.fur.u.uYaw.value = yaw; O.fur.u.uNod.value = nod;
-    O.eyes.visible = fur > .15; O.shades.visible = shades >= 0; O.chain.visible = fur > .3; for (const m of O.eyes.children) m.scale.setScalar(mix(.4, 1, S(fur, .15, .7)));
+    O.eyes.visible = fur > .15; O.shades.visible = shades >= 0; O.chain.visible = false; for (const m of O.eyes.children) m.scale.setScalar(mix(.4, 1, S(fur, .15, .7)));
     for (const [o, m] of [[O.eyes, hd], [O.shades, hd], [O.chain, mt]]) { o.matrixAutoUpdate = false; o.matrix.copy(m.matrixWorld); if (o === O.shades) o.matrix.multiply(sh.makeTranslation(.02, .9 * (1 - S(shades, 0, 1)), 0)); if (o === O.chain) o.matrix.multiply(sh.makeScale(1, mix(.2, 1, S(fur, .3, 1)), 1)); o.matrixWorldNeedsUpdate = true; } EYE.uLid.value = lid; EYE.uPup.value = pup;
   };
   const at = (x, y, z) => mt.localToWorld(tmp.set(x, y, z)).toArray(), eye = s => hd.localToWorld(tmp.set(.36, .06, .16 * s)).toArray();

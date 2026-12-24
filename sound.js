@@ -1,6 +1,6 @@
 // Nhạc nền và tiếng động tự tạo bằng Web Audio, không dùng tệp nào. Giai điệu sinh nhật là bài dân gian đã hết bản quyền.
 window.makeSound = () => {
-  let ac, bus, out, rainG, purrG, muted = false, score = null, tune = false, tick = 0, hb = 0, next = 0, song = null, songOn = false;
+  let ac, bus, out, rainG, purrG, muted = false, score = null, tune = false, tick = 0, hb = 0, next = 0, pace = 1, song = null, songOn = false;
   const HB = [[67, 3], [67, 1], [69, 4], [67, 4], [72, 4], [71, 8], [67, 3], [67, 1], [69, 4], [67, 4], [74, 4], [72, 8], [67, 3], [67, 1], [79, 4], [76, 4], [72, 4], [71, 4], [69, 4], [77, 3], [77, 1], [76, 4], [72, 4], [74, 4], [72, 12]];
   const CH = [48, 48, 43, 43, 43, 43, 48, 48, 48, 48, 41, 41, 48, 43, 48, 48, 48], at = {}; let len = 0; for (const [m, d] of HB) { at[len] = m; len += d; }
   const SCORE = {
@@ -26,10 +26,10 @@ window.makeSound = () => {
       if (ac) return ac.resume(); ac = new (window.AudioContext || window.webkitAudioContext)(); bus = ac.createGain(); out = ac.createGain(); const lim = ac.createDynamicsCompressor(), wet = ac.createConvolver(), wg = ac.createGain(), imp = ac.createBuffer(2, ac.sampleRate * 3, ac.sampleRate);
       for (let c = 0; c < 2; c++) { const d = imp.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; } wet.buffer = imp; wg.gain.value = .5; bus.gain.value = .8; bus.connect(lim); bus.connect(wet).connect(wg).connect(lim); lim.connect(out).connect(ac.destination);
       rainG = loop(1500, .4, "bandpass"); purrG = loop(120, 1.2, "lowpass"); const lfo = ac.createOscillator(), lg = ac.createGain(), am = ac.createGain(); lfo.frequency.value = 23; lg.gain.value = .5; am.gain.value = .5; lfo.connect(lg).connect(am.gain); purrG.disconnect(); purrG.connect(am).connect(bus); lfo.start();
-      next = ac.currentTime + .1; setInterval(() => { if (ac.state !== "running") return; if (next < ac.currentTime) next = ac.currentTime + .05; while (next < ac.currentTime + .3) { beat(next); next += tune ? .21 : .25; tick++; } }, 100);
+      next = ac.currentTime + .1; setInterval(() => { if (ac.state !== "running") return; if (next < ac.currentTime) next = ac.currentTime + .05; while (next < ac.currentTime + .3) { beat(next); next += (tune ? .21 : .25) / pace; tick++; } }, 100);
     },
-    score(k) { score = k; }, tune(on) { if (on && !tune) hb = 0; tune = on; },
-    rain(v) { rainG?.gain.setTargetAtTime(v, ac.currentTime, .4); }, purr(v) { purrG?.gain.setTargetAtTime(v, ac.currentTime, .6); },
+    score(k) { score = k; }, rate(r) { pace = r; }, tune(on) { if (on && !tune) hb = 0; tune = on; },
+    rain(v) { if (ac) rainG.gain.setTargetAtTime(v, ac.currentTime, .4); }, purr(v) { if (ac) purrG.gain.setTargetAtTime(v, ac.currentTime, .6); },
     burst(v, f = 1600, l = 1.5) { if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise(l + .1); q.type = "lowpass"; q.frequency.setValueAtTime(f, t); q.frequency.exponentialRampToValueAtTime(70, t + l * .9); g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.4, l * .08)); g.gain.exponentialRampToValueAtTime(.001, t + l); s.connect(q).connect(g).connect(bus); s.start(); },
     bird() { if (!ac) return; let t = ac.currentTime; for (let i = 0, n = 2 + Math.random() * 3; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), f = 2300 + Math.random() * 1500; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (1.15 + Math.random() * .3), t + .07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + .02); g.gain.exponentialRampToValueAtTime(.0004, t + .12); o.connect(g).connect(bus); o.start(t); o.stop(t + .13); t += .13 + Math.random() * .08; } },
     ding() { if (ac) [72, 76, 79, 84].forEach((m, i) => note(m, ac.currentTime + i * .09, 1.4, .09)); },
