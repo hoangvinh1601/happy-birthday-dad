@@ -3,11 +3,14 @@ NGỌN NÚI TO ƠI LÀ TO - web mừng sinh nhật cha
 1. Chép cả thư mục media (videos, finale, photos, media.json) vào đây, nằm cạnh index.html.
 2. Xem trên máy: bấm đúp index.html, hoặc mở thư mục này bằng Live Server.
 3. Có thêm video thì chép vào đúng tên, trang tự nhận:
-   media/videos/khoai-tay.mp4, duyen.mp4, hieu.mp4, ngan.mp4   lời chúc từng người
+   media/videos/khoai-tay.mp4, duyen.mp4, ngan.mp4   lời chúc từng người
    media/finale/<tên>.mp4                                       câu chúc ngắn cho màn đồng thanh
 4. Bài hát sinh nhật: có media/music/hbbd.mp3 thì trang phát tệp đó. .gitignore đã chặn thư mục này
    để không đưa bản thu có bản quyền lên GitHub. Trên link công khai trang dùng YouTube chính thức.
 5. Sửa tên, lời kể: data.js. Sửa sticker, chữ, phóng to từng video: diem-nhan.js.
 6. Phím tắt: phím cách tạm dừng, mũi tên phải qua đoạn, F toàn màn hình.
 
-Ảnh trời, đất, vỏ cây, hoa lá: Poly Haven (CC0). three.js: MIT. Phông chữ: SIL OFL.
+7. Phim truyện (media/phim/truyen.mp4 cho màn ngang, truyen-dung.mp4 cho điện thoại cầm dọc) và tranh nền
+   dựng bằng Blender, con vật tự nặn. Lời kể khớp theo giây trong data.js.
+
+Trời, đá, hoa lá: Poly Haven (CC0). Phông chữ: SIL OFL.
