@@ -22,13 +22,13 @@ const findMedia = async () => {
 const video = (dir, id, copy = "") => vids[dir + id + copy] ??= Object.assign(document.createElement("video"), { src: `media/${dir}/${id}.mp4`, preload: "none", playsInline: true });
 
 // ---------- Cảnh dựng sẵn: phim truyện và tranh nền ----------
-const LAN = 6, pic = n => `media/phim/${n}.jpg?v=${LAN}`; // tăng LAN mỗi lần đổi phim để máy không chiếu bản cũ đã lưu
+const LAN = 7, pic = n => `media/phim/${n}.jpg?v=${LAN}`; // tăng LAN mỗi lần đổi phim để máy không chiếu bản cũ đã lưu
 let scene = "";
 const canh = (n, cls = "") => { // đổi tranh nền, tranh cũ mờ dần
   if (scene === n + cls) return; scene = n + cls; const old = [...$("canh").querySelectorAll("img")]; for (const o of old) { o.classList.add("tat"); setTimeout(() => o.remove(), 1000); }
   if (n) { const im = new Image(); im.alt = ""; im.className = cls; im.src = pic(n); $("canh").append(im); }
 };
-const PHIM = { cut: [0, 7.2, 11.4, 15.8, 20.2, 25.2, 32.2, 38.8, 45, 50, 56.6, 60.4, 65.6], end: 73.6 };
+const PHIM = { cut: [0, 7.2, 11.4, 15.8, 20.2, 24.825, 29.825, 36.825, 43.425, 49.625, 54.625, 61.225, 65.025, 70.225], end: 78.225 };
 const makeFilm = () => { const tall = innerHeight > innerWidth, v = $("truyen"); v.muted = v.defaultMuted = true; v.mute = true; v.playsInline = true; v.preload = "auto"; v.src = `media/phim/truyen${tall ? "-dung" : ""}.mp4?v=${LAN}`; v.load(); return vids.truyen = film = v; };
 
 // ---------- Đồng hồ và lời kể ----------
@@ -38,9 +38,9 @@ const until = t => w(new Promise(r => { waiter = { t, r }; })), done = () => { c
 const go = m => { mode = m; T = 0; };
 const say = tx => { if (tx !== line) { line = tx; if (tx) $("cap").textContent = tx; mark("cap").toggle("on", !!tx); } };
 const big = (h, p = "", cls = "") => { const k = h + p; if (k !== bigText) { bigText = k; if (h || p) { $("big").children[0].textContent = p; $("big").children[1].textContent = h; $("big").className = cls; void $("big").offsetWidth; } mark("big").toggle("on", !!k); } };
-const cues = [[0, () => snd.score("wonder")], [1.5, () => snd.bird()], [3.6, () => snd.bird()], [6, () => snd.bird()], [7.2, () => snd.score("play")], [9, () => snd.bird()], [12.6, () => snd.pop(2)], [17, () => snd.pop(3)], [21, () => snd.bird()], [23.4, () => snd.bird()],
-  [25, () => { snd.score("storm"); snd.rain(.26); }], [25.7, () => snd.burst(.9)], [27, () => snd.burst(.8)], [28.6, () => snd.burst(.45)], [30.2, () => snd.rain(.12)], [32.2, () => { snd.rain(0); snd.score("wonder"); }], [33, () => snd.burst(.95, 260, 5)], [38.8, () => snd.score("awe")], [41.4, () => { snd.burst(.5, 420, 3); snd.ding(); }], [43, () => snd.ding()], [45, () => snd.purr(1.1)], [47, () => snd.ding()],
-  [50, () => { snd.score("father"); snd.purr(.6); }], [56, () => snd.purr(0)], [56.6, () => snd.burst(.5, 3200, 2.4)], [60.4, () => { snd.burst(1, 420, 4); snd.burst(.6, 2200, 2.5); }], [61.3, () => snd.burst(.4, 1800, 1.2)], [61.9, () => snd.burst(.4, 1500, 1.2)], [62.7, () => snd.burst(.4, 1900, 1.2)], [63.3, () => snd.burst(.35, 1600, 1.2)], [64.1, () => snd.burst(.35, 1800, 1.2)], [65.6, () => snd.ding()]];
+const cues = [[0, () => snd.score("wonder")], [1.5, () => snd.bird()], [3.6, () => snd.bird()], [6, () => snd.bird()], [7.2, () => snd.score("play")], [9, () => snd.bird()], [12.6, () => snd.pop(2)], [17, () => snd.pop(3)], [20.5, () => snd.pop(3)], [21.6, () => snd.bird()], [23.2, () => snd.pop(4)], [25.625, () => snd.bird()], [28.025, () => snd.bird()],
+  [29.625, () => { snd.score("storm"); snd.rain(.26); }], [30.325, () => snd.burst(.9)], [31.625, () => snd.burst(.8)], [33.225, () => snd.burst(.45)], [34.825, () => snd.rain(.12)], [36.825, () => { snd.rain(0); snd.score("wonder"); }], [37.625, () => snd.burst(.95, 260, 5)], [43.425, () => snd.score("awe")], [46.025, () => { snd.burst(.5, 420, 3); snd.ding(); }], [47.625, () => snd.ding()], [49.625, () => snd.purr(1.1)], [51.625, () => snd.ding()],
+  [54.625, () => { snd.score("father"); snd.purr(.6); }], [60.625, () => snd.purr(0)], [61.225, () => snd.burst(.5, 3200, 2.4)], [65.025, () => { snd.burst(1, 420, 4); snd.burst(.6, 2200, 2.5); }], [65.925, () => snd.burst(.4, 1800, 1.2)], [66.525, () => snd.burst(.4, 1500, 1.2)], [67.325, () => snd.burst(.4, 1900, 1.2)], [67.925, () => snd.burst(.35, 1600, 1.2)], [68.725, () => snd.burst(.35, 1800, 1.2)], [70.225, () => snd.ding()]];
 let cue = 0, last = 0;
 const frame = now => {
   requestAnimationFrame(frame); const raw = min(.1, (now - last) / 1000), dt = raw * rate; last = now; if (paused) return; clock += dt; fx.step(dt); if (mode === "story") T = film.currentTime; else if (mode !== "poster") T += dt;
