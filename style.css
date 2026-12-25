@@ -112,3 +112,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #canh img.ban{object-position:88% 50%;top:auto;height:78%;transform-origin:50% 100%;-webkit-mask:linear-gradient(#0000,#000 16%);mask:linear-gradient(#0000,#000 16%)}#canh img.ket{object-position:47% 50%;top:auto;height:70%;transform-origin:50% 100%;-webkit-mask:linear-gradient(#0000,#000 14%);mask:linear-gradient(#0000,#000 14%)}#canh img.giua{object-position:47% 50%}
 #cap{padding-bottom:calc(max(90px,(100dvh - 133.4vw)*.36) + var(--b));background:none}
 }
+/* thanh nút đang hiện thì lời kể nhích lên, không chồng nhau */
+body:not(.idle) #cap,body:has(#hud.stay) #cap{padding-bottom:calc(132px + var(--b))}
+@media (max-aspect-ratio:3/4){body:not(.idle) #cap,body:has(#hud.stay) #cap{padding-bottom:calc(172px + var(--b))}}
