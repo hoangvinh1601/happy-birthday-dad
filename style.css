@@ -115,4 +115,4 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 /* thanh nút đang hiện thì lời kể nhích lên, không chồng nhau */
 body:not(.idle) #cap,body:has(#hud.stay) #cap{padding-bottom:calc(132px + var(--b))}
 @media (max-aspect-ratio:3/4){body:not(.idle) #cap,body:has(#hud.stay) #cap{padding-bottom:calc(172px + var(--b))}}
-@media (min-aspect-ratio:1/1){#from{max-width:19vw}}
+@media (min-aspect-ratio:1/1){#end #from{max-width:19vw}}
