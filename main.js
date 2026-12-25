@@ -22,7 +22,7 @@ const findMedia = async () => {
 const video = (dir, id, copy = "") => vids[dir + id + copy] ??= Object.assign(document.createElement("video"), { src: `media/${dir}/${id}.mp4`, preload: "none", playsInline: true });
 
 // ---------- Cảnh dựng sẵn: phim truyện và tranh nền ----------
-const LAN = 5, pic = n => `media/phim/${n}.jpg?v=${LAN}`; // tăng LAN mỗi lần đổi phim để máy không chiếu bản cũ đã lưu
+const LAN = 6, pic = n => `media/phim/${n}.jpg?v=${LAN}`; // tăng LAN mỗi lần đổi phim để máy không chiếu bản cũ đã lưu
 let scene = "";
 const canh = (n, cls = "") => { // đổi tranh nền, tranh cũ mờ dần
   if (scene === n + cls) return; scene = n + cls; const old = [...$("canh").querySelectorAll("img")]; for (const o of old) { o.classList.add("tat"); setTimeout(() => o.remove(), 1000); }

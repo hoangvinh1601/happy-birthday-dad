@@ -1,14 +1,14 @@
 // ===== SỬA NỘI DUNG Ở ĐÂY =====
 window.DATA = {
   // Thứ tự chiếu video. id là tên tệp: media/videos/<id>.mp4 và media/finale/<id>.mp4
-  // animal: "khoai-lang" | "khoai-tay" (hai cún) | "de-em" | "de-anh" | "meo" | "heo" | "trau" | "tho" | "tho-trang"
+  // animal: "khoai-lang" | "khoai-tay" (hai cún) | "de-em" | "de-anh" | "meo" | "cho" | "trau" | "tho" | "tho-trang"
   kids: [
     { id: "khoai-lang", name: "Khoai Lang", role: "Chú cún nâu", animal: "khoai-lang" },
     { id: "khoai-tay", name: "Khoai Tây", role: "Chú cún vàng", animal: "khoai-tay" },
     { id: "duyen", name: "Duyên", role: "Dê em", animal: "de-em" },
     { id: "vinh", name: "Vinh", role: "Mèo anh", animal: "meo" },
     { id: "hieu", name: "Hiếu", role: "Dê anh", animal: "de-anh" },
-    { id: "chin", name: "Chin", role: "Heo con", animal: "heo" },
+    { id: "chin", name: "Chin", role: "Chó chị", animal: "cho" },
     { id: "ngan", name: "Ngân", role: "Trâu chị", animal: "trau" },
   ],
   more: ["tho", "tho-trang"],           // những con vật khác trong rừng, không có video
@@ -20,7 +20,7 @@ window.DATA = {
   // Lời kể: [giây bắt đầu, giây kết thúc, câu]
   lines: [
     [1.2, 4.2, "Ngày xửa ngày xưa, phía sau một khu rừng…"], [4.5, 7.3, "…có một ngọn núi to ơi là to."],
-    [7.9, 11.3, "Dưới chân núi là nhà của trâu chị…"], [11.9, 15.6, "…của mèo anh, dê anh, dê em…"], [16.2, 20, "…hai chú cún con và một bé heo con."],
+    [7.9, 11.3, "Dưới chân núi là nhà của trâu chị…"], [11.9, 15.6, "…của mèo anh, dê anh, dê em…"], [16.2, 20, "…của chó chị và hai em cún con."],
     [20.7, 24.9, "Núi cho chỗ ở, núi cho bóng mát, để cả đàn lớn lên."],
     [25.6, 29, "Giông bão kéo tới, núi đứng ra chắn hết."], [29.4, 32.2, "Nên dưới chân núi, lúc nào cũng bình yên."],
     [32.9, 35.8, "Rồi một ngày, ngọn núi bỗng cao thêm một xíu…"], [36.2, 38.9, "…và cũng già thêm một xíu."],
