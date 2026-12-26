@@ -81,7 +81,7 @@ const album = t => { // mỗi tấm lướt vào chậm, dừng lại rồi như
 // ---------- Lời chúc (giữ nguyên bàn hiệu ứng của bản trước) ----------
 let scene = ""; const canh = (n, cls = "") => { if (scene === n + cls) return; scene = n + cls; for (const o of $("canh").querySelectorAll("img")) { o.classList.add("tat"); setTimeout(() => o.remove(), 1100); } if (n) { const im = new Image(); im.alt = ""; im.className = cls; im.src = pic(n); $("canh").append(im); } };
 const ended = v => new Promise(r => { let still = 0, at = -1; const t = setInterval(() => { if (paused) return; if (v.ended || v.error) return end(); still = v.currentTime === at ? still + 1 : 0; at = v.currentTime; if (still > 50) end(); }, 300), end = () => { clearInterval(t); skipper = null; r(); }; skipper = end; });
-const fit = v => { const a = (v.videoWidth || 16) / (v.videoHeight || 9), wide = innerWidth > innerHeight * 1.15, side = wide && a < 1, H = innerHeight - (innerHeight < 520 ? 34 : 188) - (yt && !wide ? 214 : 0), wd = min(innerWidth * (side ? .5 : .92), H * a, 1700, (v.videoWidth || 1700) * 1.7); $("frame").style.width = wd + "px"; $("frame").style.height = wd / a + "px"; mark("show").toggle("beside", side); fx.fit(); };
+const fit = v => { const a = (v.videoWidth || 16) / (v.videoHeight || 9), wide = innerWidth > innerHeight * 1.15, side = wide && a < 1, H = innerHeight - (innerHeight < 520 ? 34 : 188) - (yt?.className && !wide ? 214 : 0), wd = min(innerWidth * (side ? .5 : .92), H * a, 1700, (v.videoWidth || 1700) * 1.7); $("frame").style.width = wd + "px"; $("frame").style.height = wd / a + "px"; mark("show").toggle("beside", side); fx.fit(); };
 const project = async (v, name, role, id) => {
   v.preload = "auto"; v.currentTime = 0; cur = v; playing = [v]; if (v.readyState < 1) { v.load(); await w(Promise.race([new Promise(r => { v.onloadedmetadata = v.onerror = r; }), pause(15000)])); } if (v.error || !v.videoWidth) { cur = null; playing = []; return false; }
   const cam = document.createElement("div"), ov = document.createElement("div"); cam.className = "cam"; ov.className = "ov"; cam.append(v, ov); $("frame").replaceChildren(cam); $("plate").children[0].textContent = name; $("plate").children[1].textContent = role; $("show").hidden = false; big(""); say(null); B.classList.add("dim"); fit(v); fx.load(v, id, { name, role }, cam, ov);
@@ -108,11 +108,11 @@ const hideWall = () => { playing.forEach(v => v.pause()); playing = []; $("wall"
 // ---------- Bài hát sinh nhật ----------
 const cmd = f => yt?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: f, args: [] }), "*");
 const birthdaySong = async () => {
-  if (song && await snd.playSong()) return; const mine = () => music.play("hbd", .95); let heard = false; if (!N.youtube || !/^http/.test(location.protocol)) return mine();
+  if (song && await snd.playSong()) return; const mine = () => music.play("hbd", .95); if (!N.youtube || !/^http/.test(location.protocol)) return mine();
   yt = Object.assign(document.createElement("iframe"), { id: "yt", title: "Khúc hát mừng sinh nhật", allow: "autoplay; encrypted-media", referrerPolicy: "strict-origin-when-cross-origin", src: `https://www.youtube.com/embed/${N.youtube}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}` });
   const me = yt, off = () => { me.remove(); if (yt === me) { yt = null; mine(); } cur && fit(cur); }; let play = false; yt.onload = () => yt?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*");
-  addEventListener("message", e => { if (!yt || e.source !== yt.contentWindow) return; let d; try { d = JSON.parse(e.data); } catch { return; } heard = true; if (d.event === "onError") return off(); if (d.info?.playerState === 1) { play = true; music.off(.4); } if (muted) cmd("mute"); });
-  B.append(yt); cur && fit(cur); setTimeout(() => { if (yt === me && !heard) off(); else if (yt === me && !play) mine(); }, 5000); // có khung mà máy chặn tự phát thì bản hoà tấu thay lời
+  addEventListener("message", e => { if (!yt || e.source !== yt.contentWindow) return; let d; try { d = JSON.parse(e.data); } catch { return; } if (d.event === "onError") return off(); if (d.info?.playerState === 1) { play = true; me.className = "hat"; cur && fit(cur); music.off(.4); } if (muted) cmd("mute"); });
+  B.append(yt); cur && fit(cur); setTimeout(() => { if (yt === me && !play) off(); }, 4000); // khung YouTube chỉ hiện khi bài hát đã phát; không phát được thì bản hoà tấu thay lời
 };
 const stopSong = () => { snd.stopSong(); yt?.remove(); yt = null; };
 
