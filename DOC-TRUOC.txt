@@ -7,6 +7,7 @@ NGỌN NÚI TO ƠI LÀ TO - web mừng sinh nhật cha
    media/finale/<tên>.mp4                                       câu chúc ngắn cho màn đồng thanh
 4. Bài hát sinh nhật: có media/music/hbbd.mp3 thì trang phát tệp đó. .gitignore đã chặn thư mục này
    để không đưa bản thu có bản quyền lên GitHub. Trên link công khai trang dùng YouTube chính thức.
+   YouTube lỗi thì trang tự đổi sang bản hoà tấu media/nhac/hbd.m4a.
 5. Sửa tên, lời kể: data.js. Sửa sticker, chữ, phóng to từng video: diem-nhan.js.
 6. Phím tắt: phím cách tạm dừng, mũi tên phải qua đoạn, F toàn màn hình.
 

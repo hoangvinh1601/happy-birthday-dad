@@ -75,7 +75,7 @@ const flow = t => {
 const askTap = () => new Promise(r => { $("tap").hidden = false; mark("hud").add("stay"); const end = () => { $("tap").hidden = true; mark("hud").remove("stay"); r(); }; $("tap").onclick = end; breakP.then(end); });
 const start = async v => { v.playbackRate = v.defaultPlaybackRate = rate; v.muted = muted || v.mute === true; try { await v.play(); } catch (e) { if (e.name !== "NotAllowedError") throw e; await askTap(); await v.play(); } };
 const ended = v => new Promise(r => { let still = 0, at = -1; const t = setInterval(() => { if (paused) return; if (v.ended || v.error) return end(); still = v.currentTime === at ? still + 1 : 0; at = v.currentTime; if (still > 40) end(); }, 300), end = () => { clearInterval(t); skipper = null; r(); }; skipper = end; });
-const fit = v => { const a = (v.videoWidth || 16) / (v.videoHeight || 9), wide = innerWidth > innerHeight * 1.15, sideBySide = wide && a < 1, H = innerHeight - 188 - (yt && !wide ? 214 : 0), w = min(innerWidth * (sideBySide ? .5 : .92), H * a, 1700, (v.videoWidth || 1700) * 1.7); $("frame").style.width = w + "px"; $("frame").style.height = w / a + "px"; mark("show").toggle("beside", sideBySide); fx.fit(); };
+const fit = v => { const a = (v.videoWidth || 16) / (v.videoHeight || 9), wide = innerWidth > innerHeight * 1.15, sideBySide = wide && a < 1, H = innerHeight - 188 - (yt?.className && !wide ? 214 : 0), w = min(innerWidth * (sideBySide ? .5 : .92), H * a, 1700, (v.videoWidth || 1700) * 1.7); $("frame").style.width = w + "px"; $("frame").style.height = w / a + "px"; mark("show").toggle("beside", sideBySide); fx.fit(); };
 let cur = null; addEventListener("resize", () => { cur && fit(cur); mode === "photos" && layPhotos(); });
 const project = async (v, name, role, id) => { // chiếu một video tới hết
   v.preload = "auto"; v.currentTime = 0; cur = v; playing = [v]; if (v.readyState < 1) { v.load(); await w(Promise.race([new Promise(r => { v.onloadedmetadata = v.onerror = r; }), pause(15000)])); } if (v.error || !v.videoWidth) { cur = null; playing = []; return false; }
@@ -107,17 +107,19 @@ const wall = async () => {
 };
 const hideWall = () => { snd.tune(false); playing.forEach(v => v.pause()); playing = []; $("wall").hidden = true; $("confetti").hidden = true; };
 
-// ---------- Bài hát sinh nhật: mp3 của nhà, hoặc YouTube hiện rõ trên trang, hoặc giai điệu tự chơi ----------
+// ---------- Bài hát sinh nhật: mp3 của nhà, hoặc YouTube hiện rõ trên trang, hoặc bản hoà tấu media/nhac/hbd.m4a ----------
+let songId = 0;
 const cmd = f => yt?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: f, args: [] }), "*");
 const birthdaySong = async () => {
-  if (await snd.playSong()) return; let heard = false;
-  if (!D.youtube || !/^http/.test(location.protocol)) return snd.tune(true);
+  const n = ++songId, mine = async () => { if (!await snd.playSong() && n === songId) snd.tune(true); }; // bản hoà tấu của trang, rồi mới tới giai điệu tự chơi
+  if (M.music && await snd.playSong()) return;
+  if (!D.youtube || !/^http/.test(location.protocol)) return mine();
   yt = Object.assign(document.createElement("iframe"), { id: "yt", title: "Khúc hát mừng sinh nhật", allow: "autoplay; encrypted-media", referrerPolicy: "strict-origin-when-cross-origin", src: `https://www.youtube.com/embed/${D.youtube}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}` });
-  const me = yt, off = () => { me.remove(); if (yt === me) yt = null; cur && fit(cur); snd.tune(true); }; yt.onload = () => yt?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*");
-  addEventListener("message", e => { if (!yt || e.source !== yt.contentWindow) return; let d; try { d = JSON.parse(e.data); } catch { return; } heard = true; if (d.event === "onError") return off(); const s = d.info?.playerState; if (s === 1) snd.tune(false); if (muted) cmd("mute"); });
-  B.append(yt); cur && fit(cur); setTimeout(() => { if (yt === me && !heard) off(); }, 5000);
+  const me = yt, off = () => { me.remove(); if (yt === me) { yt = null; mine(); } cur && fit(cur); }; let sung = false, wait = 0; yt.onload = () => yt?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*");
+  addEventListener("message", e => { if (!yt || e.source !== yt.contentWindow) return; let d; try { d = JSON.parse(e.data); } catch { return; } if (d.event === "onError") return off(); if (d.info?.playerState === 1) { sung = true; me.className = "hat"; cur && fit(cur); } if (muted) cmd("mute"); });
+  B.append(yt); cur && fit(cur); const t = setInterval(() => { if (yt !== me || sung) return clearInterval(t); if (!paused && ++wait >= 10) { clearInterval(t); off(); } }, 500); // khung YouTube chỉ hiện khi bài hát đã phát, 5 giây chưa phát thì đổi sang nhạc của trang
 };
-const stopSong = () => { snd.stopSong(); snd.tune(false); yt?.remove(); yt = null; };
+const stopSong = () => { songId++; snd.stopSong(); snd.tune(false); yt?.remove(); yt = null; };
 
 // ---------- Cả bộ phim ----------
 const reset = () => { for (const i of ["end", "again", "photos", "tap"]) $(i).hidden = true; mark("hud").remove("stay"); $("pause").hidden = false; hideShow(); hideWall(); stopSong(); B.classList.remove("dim", "story"); film?.pause(); $("truyen").hidden = true; canh(""); big(""); say(""); snd.rain(0); snd.purr(0); waiter = skipper = null; };
@@ -155,7 +157,7 @@ const back = () => { // vừa vào đoạn thì lùi về đoạn trước, đan
 const setRate = r => { rate = r; $("toc").textContent = "Tốc độ " + String(r).replace(".", ",") + "x"; mark("toc").toggle("nhanh", r > 1); snd.rate(r); fx.rate(r); for (const v of Object.values(vids)) v.playbackRate = v.defaultPlaybackRate = r; };
 const setPause = p => { if (mode === "poster" || mode === "end" || p === paused) return; paused = p; $("pause").textContent = p ? "Chiếu tiếp" : "Tạm dừng"; mark("hud").toggle("stay", p); snd.pause(p); fx.pause(p); cmd(p ? "pauseVideo" : "playVideo"); for (const v of playing) p ? v.pause() : v.ended || v.on === false || v.play().catch(() => {}); };
 const full = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
-$("start").onclick = () => { snd.start(); if (M.music) snd.song(M.music); for (const k of ["videos", "finale"]) for (const id of M[k]) video(k, id).load(); mark("intro").add("gone"); $("intro").style.opacity = 0; setTimeout(() => $("intro").hidden = true, 1200); B.classList.remove("pre"); wake(); run(); };
+$("start").onclick = () => { snd.start(); snd.song(M.music || "media/nhac/hbd.m4a"); for (const k of ["videos", "finale"]) for (const id of M[k]) video(k, id).load(); mark("intro").add("gone"); $("intro").style.opacity = 0; setTimeout(() => $("intro").hidden = true, 1200); B.classList.remove("pre"); wake(); run(); };
 $("skip").onclick = next; $("prev").onclick = back; $("toc").onclick = () => setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length]); $("again").onclick = () => leap(0); $("pause").onclick = () => setPause(!paused);
 $("snd").onclick = () => { muted = !muted; $("snd").textContent = muted ? "Bật tiếng" : "Tắt tiếng"; snd.mute(muted); cmd(muted ? "mute" : "unMute"); for (const v of Object.values(vids)) v.muted = muted || v.mute === true; };
 $("fs").hidden = !document.fullscreenEnabled; $("fs").onclick = full;
