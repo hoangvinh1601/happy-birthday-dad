@@ -1,0 +1,6 @@
+Bản v2 "Ngọn núi vĩ đại": nguồn tài nguyên
+- Nhân vật, làng, núi, phim 3D: tự dựng bằng Blender (mã nguồn mở).
+- Bầu trời HDRI, mặt đá: Poly Haven, giấy phép CC0.
+- Nhạc phim: tự soạn; tiếng nhạc cụ từ FluidR3 GM (Frank Wen, giấy phép MIT). Tiếng động tự tạo.
+- Giai điệu "Happy Birthday to You": tác phẩm đã thuộc phạm vi công cộng, bản hoà tấu tự làm.
+- Phông chữ: Google Fonts, giấy phép SIL OFL.
