@@ -1,7 +1,7 @@
 // Rạp chiếu: 6 phần phim 3D, ảnh thật, 7 lời chúc, cả nhà cùng chúc, bí mật cuối.
 {
 const $ = i => document.getElementById(i), B = document.body, N = window.NOI, PH = window.PHIM, DN = window.DIEM_NHAN, { min, max, sin, PI } = Math, pause = ms => new Promise(r => setTimeout(r, ms)), mark = i => $(i).classList;
-const LAN = 1; // tăng mỗi lần thay tệp phim, tranh, nhạc để máy không dùng bản cũ đã lưu
+const LAN = 2; // tăng mỗi lần thay tệp phim, tranh, nhạc để máy không dùng bản cũ đã lưu
 const G = "../media/", pic = n => `phim/${n}.jpg?v=${LAN}`, RATES = [1, 1.5, 2], STOP = {};
 let snd, fx, mode = "poster", T = 0, paused = false, muted = false, waiter = null, skipper = null, yt = null, playing = [], rate = 1, jump = null, autoPaused = false, chap = 0, part = null, film = null, cur = null, chapters = [], seen = false, stuck = 0;
 
